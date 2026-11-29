@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "crystalobsidian",
+  "version": "1.0.0",
+  "name": "Crystal Obsidyen",
+  "description": "Elinde End Crystal varken sağ tıklayınca önce obsidyen koyar, sonra crystal koyar. /aç ve /kapa ile açıp kapatabilirsin.",
+  "authors": ["Grok"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.crystalobsidian.client.CrystalObsidianMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "1.21",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
