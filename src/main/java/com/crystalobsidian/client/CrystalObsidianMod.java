@@ -22,6 +22,7 @@ import net.minecraft.world.World;
 public class CrystalObsidianMod implements ClientModInitializer {
 
     public static boolean enabled = true;
+    private static boolean busy = false;
 
     @Override
     public void onInitializeClient() {
@@ -45,7 +46,7 @@ public class CrystalObsidianMod implements ClientModInitializer {
     }
 
     private ActionResult onUseBlock(PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {
-        if (!world.isClient || !enabled) return ActionResult.PASS;
+        if (busy || !world.isClient || !enabled) return ActionResult.PASS;
 
         ItemStack stack = player.getStackInHand(hand);
         if (stack.getItem() != Items.END_CRYSTAL) return ActionResult.PASS;
@@ -58,7 +59,7 @@ public class CrystalObsidianMod implements ClientModInitializer {
             return ActionResult.PASS;
         }
 
-        if (!world.getBlockState(placePos).isAir()) {
+        if (!world.getBlockState(placePos).isAir() || !world.getBlockState(placePos.up()).isAir()) {
             return ActionResult.PASS;
         }
 
@@ -72,15 +73,23 @@ public class CrystalObsidianMod implements ClientModInitializer {
 
         int previousSlot = client.player.getInventory().selectedSlot;
 
-        client.player.getInventory().selectedSlot = obsidianSlot;
-        client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(obsidianSlot));
-        client.interactionManager.interactBlock(client.player, Hand.MAIN_HAND, hitResult);
+        busy = true;
+        try {
+            client.player.getInventory().selectedSlot = obsidianSlot;
+            client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(obsidianSlot));
+            client.interactionManager.interactBlock(client.player, Hand.MAIN_HAND, hitResult);
 
-        client.player.getInventory().selectedSlot = previousSlot;
-        client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(previousSlot));
-        Vec3d crystalHitVec = Vec3d.ofCenter(placePos).add(0, 0.5, 0);
-        client.interactionManager.interactBlock(client.player, hand,
-                new BlockHitResult(crystalHitVec, Direction.UP, placePos, false));
+            client.player.getInventory().selectedSlot = previousSlot;
+            client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(previousSlot));
+
+            if (world.getBlockState(placePos).isOf(Blocks.OBSIDIAN)) {
+                Vec3d crystalHitVec = Vec3d.ofCenter(placePos).add(0, 0.5, 0);
+                client.interactionManager.interactBlock(client.player, hand,
+                        new BlockHitResult(crystalHitVec, Direction.UP, placePos, false));
+            }
+        } finally {
+            busy = false;
+        }
 
         return ActionResult.SUCCESS;
     }
